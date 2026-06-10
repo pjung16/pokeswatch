@@ -363,6 +363,7 @@ export default function AtlasPageClient() {
 
     // --- Touch events for panning and pinch-to-zoom ---
     let lastTouchDist = 0;
+    let isPinchGesture = false;
 
     canvas.addEventListener("touchstart", (e) => {
       e.preventDefault();
@@ -378,6 +379,7 @@ export default function AtlasPageClient() {
       } else if (e.touches.length === 2) {
         isPanning = false;
         didTouchDrag = true;
+        isPinchGesture = true;
         const dx = e.touches[0].clientX - e.touches[1].clientX;
         const dy = e.touches[0].clientY - e.touches[1].clientY;
         lastTouchDist = Math.hypot(dx, dy);
@@ -404,6 +406,8 @@ export default function AtlasPageClient() {
         targetOffsetY = Math.max(minOY, Math.min(maxOY, rawY));
       } else if (e.touches.length === 2) {
         // Pinch-to-zoom
+        isPinchGesture = true;
+        didTouchDrag = true;
         const dx = e.touches[0].clientX - e.touches[1].clientX;
         const dy = e.touches[0].clientY - e.touches[1].clientY;
         const dist = Math.hypot(dx, dy);
@@ -432,7 +436,7 @@ export default function AtlasPageClient() {
 
     canvas.addEventListener("touchend", (e) => {
       // Handle tap-to-select on touch, but ignore drag/pinch gestures.
-      if (e.touches.length === 0 && !didTouchDrag) {
+      if (e.touches.length === 0 && !didTouchDrag && !isPinchGesture) {
         const touch = e.changedTouches[0];
         const touchClientX = touch?.clientX ?? touchStartClientX;
         const touchClientY = touch?.clientY ?? touchStartClientY;
@@ -456,9 +460,10 @@ export default function AtlasPageClient() {
         isPanning = false;
         touchStartClientX = null;
         touchStartClientY = null;
+        isPinchGesture = false;
+        didTouchDrag = false;
       }
       suppressNextClickFromTouch = true;
-      didTouchDrag = false;
     });
   
     // --- Wheel for zooming ---
